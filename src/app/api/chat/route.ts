@@ -1,36 +1,33 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenerativeAI } from "@google/generative-ai"; 
 
-
-console.log(
-  "KEY EXISTS:",
-  !!process.env.API_Key
-);
-
-console.log(
-  "KEY PREFIX:",
-  process.env.API_Key?.slice(0, 10)
-);const ai = new GoogleGenAI({
-  apiKey: process.env.API_Key!,
-});
+const genAI = new GoogleGenerativeAI(process.env.API_Key!);
 
 export async function POST(req: Request) {
   try {
     const { message } = await req.json();
 
-    const response = await ai.models.generateContent({
-      model: "gemini-3.1-flash-lite",
-      contents: message,
+    const model = genAI.getGenerativeModel({
+      model: "gemini-3.5-flash",
+      systemInstruction: "You are a dedicated To-Do List and Productivity Assistant. " +
+                         "Your ONLY job is to help users manage their tasks, deadlines, and due date. " +
+                         "RULES: If the user asks about tasks, give advice. If they ask about anything " +
+                         "unrelated (jokes, weather, coding), politely decline and redirect to tasks."
     });
 
+    const result = await model.generateContent(message);
+    const response = await result.response;
+    const text = response.text();
+
     return Response.json({
-      reply: response.text,
+      reply: text,
     });
+
   } catch (error: any) {
     console.error("Gemini Error:", error);
 
     return Response.json(
       {
-        error: error?.message || String(error),
+        error: error?.message || "An error occurred while processing your request.",
       },
       {
         status: 500,
