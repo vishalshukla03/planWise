@@ -1,37 +1,93 @@
-import { GoogleGenerativeAI } from "@google/generative-ai"; 
+import { GoogleGenerativeAI } from "@google/generative-ai";
+import { tools } from "@/lib/geminiTools";
+import { executeFunction } from "@/lib/executeFunction";
 
-const genAI = new GoogleGenerativeAI(process.env.API_Key!);
+const genAI = new GoogleGenerativeAI(
+  process.env.API_Key!
+);
 
 export async function POST(req: Request) {
   try {
-    const { message } = await req.json();
+    const {
+      message,
+      userName,
+      currentTasks,
+    } = await req.json();
 
     const model = genAI.getGenerativeModel({
       model: "gemini-3.5-flash",
-      systemInstruction: "You are a dedicated To-Do List and Productivity Assistant. " +
-                         "Your ONLY job is to help users manage their tasks, deadlines, and due date. " +
-                         "RULES: If the user asks about tasks, give advice. If they ask about anything " +
-                         "unrelated (jokes, weather, coding), politely decline and redirect to tasks."
+      systemInstruction: `
+You are a Todo Assistant.
+
+User: ${userName}
+
+Current Tasks:
+${JSON.stringify(currentTasks)}
+
+Rules:
+- Only discuss task management.
+- Use tools whenever task operations are requested.
+- Refuse unrelated topics.
+- Keep responses concise.
+`,
     });
 
     const result = await model.generateContent(message);
-    const response = await result.response;
-    const text = response.text();
+
+    const response = result.response;
+
+    const functionCall =
+      response.functionCalls()?.[0];
+
+    if (functionCall) {
+      const functionResult =
+        await executeFunction(
+          functionCall.name,
+          functionCall.args,
+          currentTasks
+        );
+
+      return Response.json({
+        reply: generateSuccessMessage(
+          functionCall.name,
+          functionResult
+        ),
+        action: "refresh_tasks",
+      });
+    }
 
     return Response.json({
-      reply: text,
+      reply: response.text(),
     });
-
-  } catch (error: any) {
+  } catch (error) {
     console.error("Gemini Error:", error);
 
     return Response.json(
       {
-        error: error?.message || "An error occurred while processing your request.",
+        error: "Something went wrong",
       },
       {
         status: 500,
       }
     );
+  }
+}
+
+function generateSuccessMessage(
+  functionName: string,
+  result: any
+) {
+  switch (functionName) {
+    case "add_task":
+      return `✅ Task "${result.task.title}" created successfully.`;
+
+    case "delete_task":
+      return "🗑️ Task deleted successfully.";
+
+    case "get_tasks":
+      return `You currently have ${result.tasks.length} tasks.`;
+
+    default:
+      return "Action completed successfully.";
   }
 }

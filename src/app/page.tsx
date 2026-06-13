@@ -208,53 +208,6 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* All Tasks */}
-      <div className="bg-white rounded-2xl shadow-md p-4 md:p-6 mb-20">
-        <h3 className="text-xl md:text-2xl font-semibold mb-4">
-          All Tasks ({tasks.length})
-        </h3>
-
-        <div className="space-y-3">
-          {tasks.length === 0 ? (
-            <p className="text-gray-400 text-sm md:text-base">
-              No tasks yet. Create one to get started!
-            </p>
-          ) : (
-            tasks.map((task) => (
-              <div
-                key={task._id}
-                className="bg-gray-50 border border-gray-200 rounded-xl p-3 md:p-4"
-              >
-                <div className="flex justify-between items-start gap-3">
-                  <div className="flex-1 min-w-0">
-                    <h4
-                      className={`font-medium text-sm md:text-base ${task.completed
-                        ? "line-through text-gray-400"
-                        : ""
-                        }`}
-                    >
-                      {task.title}
-                    </h4>
-
-                    {task.description && (
-                      <p className="text-gray-500 text-xs md:text-sm mt-1">
-                        {task.description}
-                      </p>
-                    )}
-                  </div>
-
-                  <p className="text-xs text-gray-500 shrink-0">
-                    {new Date(
-                      task.dueDate
-                    ).toLocaleDateString()}
-                  </p>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-
       <button
         onClick={() => setShowChatBot((prev) => !prev)}
         className="fixed bottom-4 right-4  sm:bottom-6 sm:right-6 h-14  w-14 rounded-full bg-black  text-white  shadow-xl  hover:bg-zinc-800  z-40  "
