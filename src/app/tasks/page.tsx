@@ -6,6 +6,7 @@ import axios from "axios";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
+import Loader from "@/components/Loader";
 
 interface Task {
   _id: string;
@@ -24,8 +25,7 @@ export default function TasksPage() {
     new Date().toISOString().split("T")[0]
   );
 
-  const [selectedTask, setSelectedTask] =
-    useState<Task | null>(null);
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
 
   useEffect(() => {
     fetchTasks();
@@ -152,11 +152,20 @@ export default function TasksPage() {
       }
     ).format(new Date(selectedDate));
 
+  const deleteTask = async (taskId: string) => {
+    try {
+      await axios.delete(`/api/auth/tasks?taskId=${taskId}`);
+
+      setTasks((prev) => prev.filter((task) => task._id !== taskId));
+      setSelectedTask(null);
+    } catch (error: any) {
+      console.error("Failed to delete task:", error.message);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#f7f7f5]">
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-8">
-
-        {/* Header */}
         <div className="mb-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div>
             <h1 className="text-4xl font-bold tracking-tight text-gray-900">
@@ -167,46 +176,57 @@ export default function TasksPage() {
               Organize, track and complete your work.
             </p>
           </div>
-
-          {/* Stats */}
           <div className="flex flex-wrap gap-3">
             <div className="bg-white border rounded-2xl px-5 py-4 shadow-sm min-w-[120px]">
               <p className="text-xs text-gray-500">Total</p>
-              <h3 className="text-2xl font-bold">
-                {filteredTasks.length}
-              </h3>
-            </div>
 
+              {loading ? (
+                <Loader className="mt-2" />
+              ) : (
+                <h3 className="text-2xl font-bold">
+                  {filteredTasks.length}
+                </h3>
+              )}
+            </div>
             <div className="bg-green-50 rounded-2xl px-5 py-4 min-w-[120px]">
               <p className="text-xs text-green-600">
                 Completed
               </p>
-              <h3 className="text-2xl font-bold text-green-700">
-                {completedTasks}
-              </h3>
+              {loading ? (
+                <Loader className="mt-2" />
+              ) : (
+                <h3 className="text-2xl font-bold text-green-700">
+                  {completedTasks}
+                </h3>
+              )}
             </div>
-
             <div className="bg-yellow-50 rounded-2xl px-5 py-4 min-w-[120px]">
               <p className="text-xs text-yellow-600">
                 Pending
               </p>
-              <h3 className="text-2xl font-bold text-yellow-700">
-                {pendingTasks}
-              </h3>
+              {loading ? (
+                <Loader className="mt-2" />
+              ) : (
+                <h3 className="text-2xl font-bold text-yellow-700">
+                  {pendingTasks}
+                </h3>
+              )}
             </div>
-
             <div className="bg-blue-50 rounded-2xl px-5 py-4 min-w-[120px]">
               <p className="text-xs text-blue-600">
                 Today
               </p>
-              <h3 className="text-2xl font-bold text-blue-700">
-                {todayTasks}
-              </h3>
+              {loading ? (
+                <Loader className="mt-2" />
+              ) : (
+                <h3 className="text-2xl font-bold text-blue-700">
+                  {todayTasks}
+                </h3>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Search */}
         <div className="mb-6">
           <input
             type="text"
@@ -296,9 +316,7 @@ export default function TasksPage() {
                           : "bg-yellow-50 text-yellow-700"
                           }`}
                       >
-                        {task.completed
-                          ? "Completed"
-                          : "Pending"}
+                        {task.completed ? "Completed" : "Pending"}
                       </span>
                     </div>
                   </div>
@@ -327,9 +345,7 @@ export default function TasksPage() {
                 </h2>
 
                 <button
-                  onClick={() =>
-                    setSelectedTask(null)
-                  }
+                  onClick={() => setSelectedTask(null)}
                   className="text-gray-400 hover:text-gray-700"
                 >
                   ✕
@@ -373,14 +389,7 @@ export default function TasksPage() {
 
                       )
                     }
-                    className="
-                    flex-1
-                    bg-green-600
-                    text-white
-                    py-3
-                    rounded-xl
-                    hover:bg-green-700
-                  "
+                    className=" flex-1 bg-green-600 text-white  py-3 rounded-xl hover:bg-green-700"
                   >
                     ✓ Mark Complete
                   </button>
@@ -392,17 +401,12 @@ export default function TasksPage() {
 
                 <button
                   onClick={() =>
-                    setSelectedTask(null)
+                    selectedTask &&
+                    deleteTask(selectedTask._id)
                   }
-                  className="
-                  px-4
-                  border
-                  border-gray-200
-                  rounded-xl
-                  hover:bg-gray-50
-                "
+                  className="px-4 py-3 rounded-xl bg-red-600 text-white font-medium  hover:bg-red-700 transition "
                 >
-                  Close
+                  Delete Task
                 </button>
               </div>
             </div>

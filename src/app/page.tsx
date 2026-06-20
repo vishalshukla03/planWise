@@ -47,7 +47,7 @@ export default function HomePage() {
         }
       );
 
-      setTasks(res.data);
+      setTasks(res.data.tasks || []);
     } catch (error) {
       console.error("Error fetching tasks:", error);
 
@@ -220,7 +220,7 @@ export default function HomePage() {
           className="fixed inset-0 z-50 sm:inset-auto sm:bottom-24 sm:right-6 "
         >
           <div
-            className="h-ful w-full sm:h-96 sm:w-80 md:h-[650px] md:w-[420px] lg:h-[600px lg:w-[450px] overflow-hidden bg-zinc-950 sm:rounded-3xl shadow-2xl "          >
+            className="h-full w-full sm:h-96 sm:w-80  md:h-[650px] md:w-[420px] :h-[600px] lg:w-[450px]  overflow-hidden  bg-zinc-950 sm:rounded-3xl  shadow-2xl">
             <ChatBot
               onClose={() => setShowChatBot(false)}
             />
